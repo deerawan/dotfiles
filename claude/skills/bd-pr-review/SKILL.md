@@ -60,6 +60,39 @@ unexplained, following bd-explain.
 
 Invoke bd-code-review with the PR. Show its report below the orientation.
 
+## Proof: every statement, before it is shown
+
+Every statement this skill shows or posts MUST rest on proof that ran in this
+session against the PR head. That covers the orientation, the review report,
+each draft and the closing note. Proof is a line read at its source, a command's
+output, or a build or test run. The author acts on what we post, so an unproven
+claim costs them a wrong change. Apply this to bd-code-review's report too,
+before you show it.
+
+- **Prove on the real thing.** Run the PR's own build, test or command. A
+  stand-in, such as a toy Dockerfile or a minimal repro, is a lead, not proof.
+- **Try before you name a blocker.** "Needs registry auth", "too slow" and
+  "needs credentials" are guesses until the real run fails. Only a failure you
+  saw counts. Quote its error. Only then may a stand-in carry the claim, and the
+  draft says it is a stand-in and why.
+- **Prove or cut.** "I haven't checked", "not verified", "I recall", "likely"
+  and "should" never reach the user or GitHub. Prove the claim, or delete it and
+  any finding text that leans on it.
+- **Re-prove what you repeat.** A lane's, verifier's or subagent's claim is a
+  lead. Before a draft or the report repeats it, check it yourself.
+- **History needs a lookup.** "This PR changed X" or "since #N" needs the commit
+  or PR you read. Check whether the change is in this PR's diff or only in its
+  base.
+- **Show run proof.** When the proof is a run, not a read, put it in the draft
+  under a Gherkin scenario, following rule-evidence-states-expectation.
+
+| Thought | Reality |
+|---|---|
+| "The real build needs auth or takes minutes." | Run it. On PR 1764 it built in minutes with the local login. |
+| "A toy repro shows the same behavior." | It shows the toy. Run the real target. |
+| "I'll mark it not verified and let the user decide." | A caveat is an unproven claim. Prove it or cut it. |
+| "The verifier already confirmed it." | The verifier's output is a lead. Re-prove what you repeat. |
+
 ## Step 4: Draft comments, then gate
 
 Turn each verified finding into one inline comment, drafted per
@@ -80,7 +113,8 @@ cited line are terminal-only. The comment body keeps
 plain code spans, because GitHub does not link paths. If Step 1 did not check out
 the PR head, drop the local links, show the permalinks only, and say why.
 
-Show every draft, then **stop for explicit approval before any `gh` write**.
+Pass every draft and the closing note through the Proof section, then show
+every draft and **stop for explicit approval before any `gh` write**.
 
 At the gate a selection adds only the chosen drafts to the user's PENDING review:
 `post all`, `post C1 C3`, `post all except C2`. Declining keeps the review
@@ -133,3 +167,7 @@ to the user. The user submits the review on GitHub.
 - Post outside the user's pending review, or submit that review.
 - Push, approve, request changes, merge, or file tickets.
 - Guess the author's pronouns. Use their handle, or they/them.
+- Show or post a statement without proof that ran in this session, or ship an
+  "I haven't checked" caveat in its place.
+- Name a blocker you did not hit, or let a stand-in stand for a real run you
+  never tried.
