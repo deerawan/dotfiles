@@ -17,6 +17,8 @@ This applies to **Problem, Solution, Acceptance Criteria and Testing**. Demo and
 
 Write those sections for a competent engineer who has none of your context: they weren't in the ticket, haven't read the design doc, and don't know what you tried first.
 
+Write Problem and Solution the way `bd-explain` explains: gloss every term, show how it works today with a sketch, and finish with a case table that includes one case that stays the same. Make the sketch a real sample from the running system when the change acts on data.
+
 **Invoke the `bd-technical-writing` skill on those sections before you count the budget.** It owns sentence-level clarity, staying true to the facts, and the AI-tell pass. The rules below are the ones specific to PRs.
 
 - **Concrete over abstract.** "The view returns every customer's rows" beats "tenant scoping is delegated to the repository layer." Say the thing that happens, not the architectural category it belongs to.
@@ -140,7 +142,7 @@ The cap is on volume, not placement:
 
 - **In the body:** up to about three images, or one short recording, showing the change itself. Before/after pairs count as one. Text evidence is a visible summary (table or bullets), never a collapsed `<details>` block.
 - **In a comment:** full walkthroughs, per-state galleries, multi-viewport sets, raw automated browser-test runs. Leave one line in the section pointing at the comment.
-- **No user-visible change:** still show evidence. Use screenshots of the source system next to the resulting record, or a short before/after table of test or deployed results. A line saying "no user-visible change" alone is never enough.
+- **No user-visible change:** still show a screenshot or recording of the running system, such as a terminal recording of real API calls before and after, or the source system next to the resulting record. Unit tests, lint and typecheck output are never evidence, in any form. A line saying "no user-visible change" alone is never enough.
 
 Never move a demo/screenshot section the user added by hand out of the body, and never replace their screenshots with your own description of them.
 

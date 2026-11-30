@@ -20,7 +20,7 @@ case "$state" in pending|running|done|blocked) ;; *) echo "invalid state: $state
 if [[ "$state" == "done" ]]; then
   source "$(dirname "$0")/gates.sh"
   gates="$(gate_results "$run_dir" "$task_id")"
-  if [[ "$gates" == *missing* || "$gates" == *no-demo* || "$gates" == *failed* ]]; then
+  if [[ "$gates" == *missing* || "$gates" == *no-demo* || "$gates" == *no-media* || "$gates" == *failed* ]]; then
     cat >&2 <<MSG
 refusing done for $task_id: $gates
   review  -> bd-code-review verdict block (approve or approve-with-fixes) in $run_dir/task-$task_id.review.md

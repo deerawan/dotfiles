@@ -44,10 +44,13 @@ checks them, and in crew mode `write-status.sh done` refuses without them.
      verbatim**, including ones that look like empty placeholders: CI can inject content into
      those markers, and dropping them silently breaks it.
    - **Demo/Screenshots section** (whatever heading the template uses): every PR shows
-     evidence here. A UI change gets screenshots or a recording. A non-UI change gets
-     screenshots of the source system next to the resulting record, or a short before/after
-     table of test or deployed results.
-     "No user-visible change" alone is never enough.
+     at least one screenshot or recording **of the running system** here; `gates.sh` fails
+     with `pr:no-media` without one. Unit tests, lint, typecheck and their output are never
+     evidence, as text, table or recording. A UI change gets browser screenshots or a
+     recording (`browser-tester`). A backend or API change gets a recording of real calls
+     against the locally running service (`terminal-tester`: GraphQL/HTTP/WebSocket client,
+     before on `<base>` and after), or DevTools captures (`bd-devtools-capture`). If the
+     running system cannot be reached, stop and <escalate>; never substitute test results.
      Reference each file as `![alt](./<name>)`, a bare filename relative to your worktree's
      `.playwright-cli/recordings/` — the lead posts from that folder with `--attach`, and any
      other path ships as a broken image.

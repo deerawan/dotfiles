@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sourced by write-status.sh and crew-status.sh, or run as gates.sh <run-dir> <task-id>. Prints "review:<ok|missing> verify:<ok|failed|missing> testing:<ok|skipped|missing> pr:<ok|missing|no-demo>".
+# Sourced by write-status.sh and crew-status.sh, or run as gates.sh <run-dir> <task-id>. Prints "review:<ok|missing> verify:<ok|failed|missing> testing:<ok|skipped|missing> pr:<ok|missing|no-demo|no-media>".
 
 demo_section_filled() {
   awk '
@@ -14,6 +14,14 @@ demo_section_filled() {
   ' "$1"
 }
 
+demo_section_has_media() {
+  awk '
+    /^#+ / { in_demo = (tolower($0) ~ /demo|screenshot|evidence/); next }
+    in_demo && /!\[[^]]*\]\([^)]+\)|\]\([^)]*\.(webm|mp4|mov|gif)\)|https:\/\/github\.com\/user-attachments\/assets\// { found = 1 }
+    END { exit !found }
+  ' "$1"
+}
+
 gate_results() {
   local run_dir="$1" id="$2" review=missing verify=missing testing=missing pr=missing
   local verify_file="$run_dir/task-$id.verify.md" testing_file="$run_dir/task-$id.testing.md"
@@ -24,7 +32,9 @@ gate_results() {
     if grep -qxi 'no matching tester' "$testing_file"; then testing=skipped; else testing=ok; fi
   fi
   if [[ -s "$run_dir/task-$id.pr.md" ]]; then
-    if demo_section_filled "$run_dir/task-$id.pr.md"; then pr=ok; else pr=no-demo; fi
+    if ! demo_section_filled "$run_dir/task-$id.pr.md"; then pr=no-demo
+    elif ! demo_section_has_media "$run_dir/task-$id.pr.md"; then pr=no-media
+    else pr=ok; fi
   fi
   echo "review:$review verify:$verify testing:$testing pr:$pr"
 }
@@ -32,5 +42,5 @@ gate_results() {
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   result="$(gate_results "${1:?run-dir required}" "${2:?task-id required}")"
   echo "$result"
-  [[ "$result" != *missing* && "$result" != *no-demo* && "$result" != *failed* ]]
+  [[ "$result" != *missing* && "$result" != *no-demo* && "$result" != *no-media* && "$result" != *failed* ]]
 fi

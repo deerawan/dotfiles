@@ -380,8 +380,11 @@ Verification. They are never evidence.
    it into rows per task (`E10a`, `E10b`).
 4. **State setup the run depends on**: which account or role, and how the
    data gets into the needed state.
-5. **No evidence possible?** Write `Evidence: none — [reason]`. Where the work
-   allows it, add one shared **Evidence conventions** section above the tasks
+5. **No evidence possible?** Write `Evidence: none — [reason]` only when no
+   running system shows the behaviour (docs, pure refactor, CI config). Setup
+   cost is never the reason: a backend, API, WebSocket or auth change gets a row
+   that drives the locally running service with a real client, before and after.
+   Where the work allows it, add one shared **Evidence conventions** section above the tasks
    for tools, identities, and the rule for a row that can't run (ask the
    operator, never swap in other proof silently).
 
@@ -490,6 +493,8 @@ judgment belongs to a separate review pass). Run in order:
    a bug).
 5. **Sizing**: no task is XL or touches more than ~8 files.
 6. **Evidence**: every task has an Evidence table or `Evidence: none — [reason]`.
+   A `none` whose reason is setup cost (needs a live client, second user, seed data)
+   is a blocker: write the row.
    Every task that changes existing behavior has a `Before step` and a
    before-and-after row. No evidence row is a test, lint, or typecheck run.
 7. **Scenario ↔ evidence**: every scenario's `Proved by` names at least one

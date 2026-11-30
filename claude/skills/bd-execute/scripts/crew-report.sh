@@ -103,7 +103,7 @@ depth_of() {
 
 gate_icon() {
   case "$(echo "$1" | tr ' ' '\n' | sed -n "s/^$2://p")" in
-    ok) echo "✅";; skipped) echo "⏭️";; no-demo) echo "⚠️";; *) echo "❌";;
+    ok) echo "✅";; skipped) echo "⏭️";; no-demo|no-media) echo "⚠️";; *) echo "❌";;
   esac
 }
 
@@ -159,7 +159,7 @@ for id in "${ids[@]}"; do
     fi
   fi
 
-  if [[ "$state" == "done" && ( "$gates" == *missing* || "$gates" == *no-demo* || "$gates" == *failed* ) ]]; then
+  if [[ "$state" == "done" && ( "$gates" == *missing* || "$gates" == *no-demo* || "$gates" == *no-media* || "$gates" == *failed* ) ]]; then
     gate_failures+="${gate_failures:+, }$id"
   fi
 
