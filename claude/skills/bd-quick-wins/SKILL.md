@@ -180,11 +180,15 @@ End with one line offering to assign the unassigned picks to the user and post a
 
 Propose the top 3 picks as task cards so the user can start one with a click. Cards exist only in the desktop app; in the CLI, use the fallback at the end of this phase. Use `start_session` (or `spawn_task`, whichever the app provides) with `initiation: "own_initiative"`, `context: "fresh"`, `use_worktree: true`, one call per pick (the app shows at most three per turn). A card starts nothing until the user clicks it and expires after 7 days, so a weekly run never leaves old cards behind. Proposing is allowed in a scheduled run.
 
+Never ask before proposing a card. A card does not change the ticket, and the click is the approval. When the user asks for more ("what else", "next"), propose cards for the next eligible picks in the same turn, up to three, instead of offering them.
+
 - `title`: `<KEY> <short summary>`, under 60 chars.
-- `prompt`: the `chip-prompt` line from `~/.claude/bd-quick-wins/config.md` with `{key}` replaced (default `Implement {key}`), then a self-contained brief: the ticket's tracker and link, what to change and where (the code facts from Phase 4), the acceptance criteria to meet, and the constraints from the ticket. For a drafted-AC pick, say to post the AC after the user approves the text, before writing code. For an unassigned pick, say to assign the ticket to the user first, before any other step: clicking the card is the user's approval.
+- `prompt`: the opening line with `{key}` replaced, first match wins: the `--chip-prompt` argument, then the `chip-prompt` line in `~/.claude/bd-quick-wins/config.md`, then the default `Implement {key}`. After it comes a self-contained brief: the ticket's tracker and link, what to change and where (the code facts from Phase 4), the acceptance criteria to meet, and the constraints from the ticket. For a drafted-AC pick, say to post the AC after the user approves the text, before writing code. For an unassigned pick, say to assign the ticket to the user first, before any other step: clicking the card is the user's approval.
 - `background`: why it's a quick win (effort and impact reasons) and the report path.
 
-Skip a pick that already has a card from a previous run still waiting (the state file's `cardProposed` date is under 7 days old). Record `cardProposed: <date>` on each pick you propose. **CLI fallback.** When no card tool is available, print each pick as a command the user can paste, in the report and in chat:
+Skip a pick that already has a card from a previous run still waiting (the state file's `cardProposed` date is under 7 days old). Record `cardProposed: <date>` on each pick you propose.
+
+**CLI fallback.** When no card tool is available, print each pick as a command the user can paste, in the report and in chat:
 
 ```bash
 claude "<the card prompt above>"
