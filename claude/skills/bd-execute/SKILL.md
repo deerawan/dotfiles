@@ -2,7 +2,7 @@
 name: bd-execute
 description: Use when the user wants a bd-plan phase implemented — as a parallel crew or solo in the current session, operator's choice at the dispatch gate — or to report on a running crew. Given a raw request instead of a plan, it always runs bd-plan first; it never writes the plan itself. Triggers on "bd-execute", "execute the plan as a crew", "run phase N of the plan", "implement the plan in parallel worktrees/tabs", "crew status".
 argument-hint: "[plan file path, topic, or raw request] [--phase N] [--cap N] [--step] [--yolo] [--checkpoint]"
-model: claude-opus-4-8
+model: claude-opus-5-5
 ---
 
 # bd-execute — executor for bd-plan phases
