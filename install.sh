@@ -192,7 +192,6 @@ setup_homebrew() {
     # install herdr plugins
     echo -e
     action "Installing herdr plugins"
-    herdr plugin install plannotator/herdr-annotate --yes
     herdr plugin install fabiogaliano/herdr-command-palette --yes
     herdr plugin install martin-ro/herdr-next-agent --yes
     herdr plugin install qu8n/herdr-automatic-rename --yes
