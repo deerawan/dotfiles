@@ -127,6 +127,19 @@ Calendar events include an `htmlLink` field — use it to link the event title d
 [Based on everything above, suggest 2-3 things the user might want to prioritize today. This could be responding to an urgent email, reviewing a JIRA ticket that's blocked, or prepping for an important meeting. Keep it actionable. Include relevant links so the user can jump straight to the item.]
 ```
 
+## Step 4: Offer review cards for PRs awaiting your review
+
+After the briefing, turn each PR in "Awaiting your review" into a card the user can click to start the review.
+
+- **Desktop app:** call `mcp__ccd_session__start_session` once per PR, with `initiation: "own_initiative"`, `context: "fresh"`, title `Review <TICKET> #<number>` (e.g. `Review FOO-123 #1234`, where `FOO-123` is the first ticket key matching `[A-Z][A-Z0-9]+-\d+` in the PR title; drop it when the title has none), and prompt `/bd-pr-review <url>`. The app shows at most three cards per turn: card the three most urgent (oldest `updatedAt` first) and list the rest as commands.
+- **CLI (no `start_session`):** list one command per PR in its own `text` block so each can be copied (not `bash`: it is a slash command, not a shell command):
+
+```text
+/bd-pr-review https://github.com/acme/api/pull/1234
+```
+
+Skip this step when nothing awaits review.
+
 ## Tips for a great briefing
 
 - **Link everything.** Every item in the briefing should be clickable — JIRA tickets link to the issue, Slack messages link to the thread, Confluence pages link to the page, emails link to Gmail, GitHub PRs link to the pull request, and calendar events link to Google Calendar. This is critical because the whole point of the briefing is to help the user quickly jump to the things that need attention. A briefing without links forces the user to go hunting, which defeats the purpose.
