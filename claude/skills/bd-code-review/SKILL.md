@@ -99,8 +99,9 @@ forbids — two survivors on the same line describing *different* problems stay 
 Assign each survivor a severity — **Critical** (must fix: verified defect, security
 hole, data loss, spec violation) / **Important** (should fix before merge, or
 explicitly decline with reasoning: real risk or debt, no defect yet) / **Nitpick**
-(nice to have). Verdict by the approval standard — "does this definitely improve code
-health", not "is it perfect": any Critical ⇒ **Request changes**; any Important ⇒
+(nice to have). Code that differs from the design spec is at least **Important**,
+never Nitpick, however small the visual gap. Verdict by the approval standard — "does
+this definitely improve code health", not "is it perfect": any Critical ⇒ **Request changes**; any Important ⇒
 **Approve with fixes**; only Nitpick ⇒ **Approve**.
 
 Findings stay **grouped by lane and are never re-ranked across lanes** — a spec failure

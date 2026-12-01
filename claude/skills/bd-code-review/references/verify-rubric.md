@@ -24,7 +24,8 @@ the test):
   config: a rule it lowers, drops, or newly ignores is reportable, judged under the
   flags CI actually uses
 - Intentional changes clearly related to the broader change
-- Pedantic nitpicks a senior engineer wouldn't spend review capital on
+- Pedantic nitpicks a senior engineer wouldn't spend review capital on. Code that
+  differs from the design spec is never one of these.
 - Issues explicitly silenced in code (lint-ignore comments) for rules CLAUDE.md names
 
 ## Finding action
