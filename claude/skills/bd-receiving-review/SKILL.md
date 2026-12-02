@@ -11,7 +11,7 @@ replies. Evaluate every comment technically before acting; a comment can be wron
 implementing a wrong suggestion ships a bug. No performative agreement.
 
 ```text
-gather → prior-feedback check → overview table → for each row: verify → tier → (auto: fix → commit) | (ask: propose + draft reply → author OKs → fix → commit) → next row → publish gate → round summary
+gather → prior-feedback check → overview table → for each row: verify → tier → (auto: fix → commit) | (ask: propose + draft reply → author OKs → fix → commit) → next row → collect evidence → publish gate (evidence list) → round summary
 ```
 
 ## Step 1: Gather the comments
@@ -181,17 +181,38 @@ changes", re-request review explicitly.
 
 Drafting is free; publishing is not. The per-comment go-aheads in Step 4 cover the `ask`
 rows' code changes; this gate covers publishing and is the author's veto on `auto` rows.
-Once the comments are worked, list each auto row with its sha and diff (the author can
-drop one with `git revert` before anything leaves the machine), then show all drafted
-replies, the drafted Step 8 summary, the evidence plan for each fix (naming the tool
-it will use) and the plan to re-run the PR's original evidence in the terminal,
-then **stop for explicit approval before any `gh` write**. One approval covers pushing and
-posting the batch. Same rule as bd-pr-review's comment gate and the
-"Pause Before Pushing During Review" rule in `~/.claude/CLAUDE.md`: commit fixes locally,
-but never `git push` and never post replies until told.
+Collect the Step 8 evidence before the gate, so the author reviews real results, not a
+plan. Once the comments are worked and the evidence has run, show:
 
-If a fix needs CI or a deploy to prove it, push first, run the evidence, then post. Re-check
-each reply and the summary against what ran, and correct any claim it doesn't support.
+1. Each auto row with its sha and diff (the author can drop one with `git revert` before
+   anything leaves the machine).
+2. All drafted replies.
+3. The drafted Step 8 summary.
+4. An evidence list, one entry per summary row, `Original PR` row included:
+
+   ```markdown
+   #### Row N: <change>
+   **Tool:** <agent, skill or command that ran> at `<sha>`
+   **Expects:** <the Gherkin scenario>
+   **Artifact:** <absolute path of each screenshot or recording, run link, or the
+   verbatim output>
+   **Shows:** matches | does not match: <what differs>
+   ```
+
+   Show every screenshot and recording in the chat too: in the desktop app, send them
+   with `SendUserFile` (`display: "render"`), one call for the whole list; in the CLI,
+   print each absolute path under its entry. Also open them in Finder or the browser.
+
+Then **stop for explicit approval before any `gh` write**. The author can drop or redo
+any evidence item here. One approval covers pushing and posting the batch. Same rule as
+bd-pr-review's comment gate and the "Pause Before Pushing During Review" rule in
+`~/.claude/CLAUDE.md`: commit fixes locally, but never `git push` and never post replies
+until told.
+
+If a fix needs CI or a deploy to prove it, list its evidence as `pending: needs push`,
+and treat the approval as covering the push only. Push, run that evidence, show the
+updated evidence list, and stop again for approval before posting. Re-check each reply
+and the summary against what ran, and correct any claim it doesn't support.
 
 ## Step 8: Round summary with evidence
 
@@ -261,6 +282,7 @@ All M threads have replies. X are fixed and Y are kept as-is with a reason in th
 - Reply with performative agreement, or with more than one sentence.
 - Add an explanatory comment to settle a review instead of refactoring.
 - Post replies or push without the approval gate.
+- Post the round summary before the author has seen its evidence list.
 - Resolve a review thread — that is the reviewer's call.
 - Post a round summary without evidence for each fix.
 - Argue about a reviewer's tone in the thread — raise that privately, off the PR.
