@@ -3,8 +3,8 @@ name: bd-pr-review
 description: >-
   Use ONLY when the user names this skill explicitly, as `/bd-pr-review <PR>` or
   "run bd-pr-review on <PR>". Reviews a teammate's pull request: a plain-words
-  orientation, then bd-code-review, then inline comment drafts added to the
-  user's pending review after approval. Never trigger on a general request to
+  orientation, then bd-code-review, then inline comment drafts posted as a
+  review after approval. Never trigger on a general request to
   review a PR or code; that is bd-code-review.
 argument-hint: "<PR number or URL> [yolo]"
 ---
@@ -17,7 +17,7 @@ hard to weigh. bd-code-review only reads code; this skill owns everything that
 touches the PR on GitHub.
 
 ```text
-resolve PR → orientation → bd-code-review (findings, verdict) → comment drafts → gate → pending review
+resolve PR → orientation → bd-code-review (findings, verdict) → comment drafts → gate → posted review
 ```
 
 ## Step 1: Resolve the PR
@@ -116,46 +116,41 @@ the PR head, drop the local links, show the permalinks only, and say why.
 Pass every draft and the closing note through the Proof section, then show
 every draft and **stop for explicit approval before any `gh` write**.
 
-At the gate a selection adds only the chosen drafts to the user's PENDING review:
+At the gate a selection posts only the chosen drafts as one `COMMENT` review:
 `post all`, `post C1 C3`, `post all except C2`. Declining keeps the review
 terminal-only, so the gate is also the opt-out. The `yolo` token is approval for
-the whole batch given up front: add every draft at once. Nothing is published, so
-the user can check the comments before teammates see them.
+the whole batch given up front: post every draft at once. Posting publishes the
+comments: the author and teammates see them immediately.
 
 Before every post, if Step 1 checked out the PR, get the author's latest commits
 with `git pull --ff-only`. If the author force-pushed, the pull fails; run
 `gh pr checkout <n> --force`. If HEAD moved, check each selected draft again: its
 line still holds the code it quotes and the finding still applies. Then use the
-new HEAD as `headRefOid` in the permalinks and the post. Comments already in the
-pending review stay on the older commit, and GitHub marks them outdated if their
-lines changed.
+new HEAD as `headRefOid` in the permalinks and the post. Comments already posted
+stay on the older commit, and GitHub marks them outdated if their lines changed.
 
-Then look for the user's pending review, because GitHub allows only one per user
-per PR:
+Then check that the user has no pending review, because GitHub allows only one per
+user per PR and refuses a new review while one exists:
 
 ```bash
 gh api graphql -f query='{repository(owner:"<owner>",name:"<repo>"){pullRequest(number:<n>){id reviews(states:PENDING,first:5){nodes{id author{login}}}}}}'
 ```
 
-- **No pending review by the user:** create one. Omit `event`, so the review stays
-  pending.
+- **A pending review by the user exists:** stop. Tell the user to submit or
+  discard it on GitHub, then post when they say so. Never add to or submit it:
+  it may hold their own unsent comments.
+- **No pending review by the user:** post one review with `event:"COMMENT"`.
 
   ```bash
   jq -n --arg sha <headRefOid> --arg path <path> --argjson line <line> --arg body "<body>" \
-    '{commit_id:$sha, comments:[{path:$path, line:$line, side:"RIGHT", body:$body}]}' \
+    '{commit_id:$sha, event:"COMMENT", comments:[{path:$path, line:$line, side:"RIGHT", body:$body}]}' \
     | gh api repos/<owner>/<repo>/pulls/<n>/reviews --input -
   ```
 
   Put every selected draft in the `comments` array. Get the comment URLs with
   `gh api repos/<owner>/<repo>/pulls/<n>/reviews/<id>/comments`.
-- **A pending review exists:** add each draft with `addPullRequestReviewThread`.
 
-  ```bash
-  gh api graphql -f query='mutation($r:ID!,$p:String!,$l:Int!,$b:String!){addPullRequestReviewThread(input:{pullRequestReviewId:$r,path:$p,line:$l,side:RIGHT,body:$b}){thread{comments(first:1){nodes{url}}}}}' -f r=<review id> -f p=<path> -F l=<line> -f b=<body>
-  ```
-
-After each post, show the comment URL and say that it is pending and visible only
-to the user. The user submits the review on GitHub.
+After the post, show each comment URL and say it is published.
 
 ## Never
 
@@ -164,7 +159,8 @@ to the user. The user submits the review on GitHub.
 - Read the full diff into this session. The orientation agent reads it.
 - Post a comment before the gate (or its explicit `yolo` bypass), or comment on
   a PR you authored.
-- Post outside the user's pending review, or submit that review.
+- Post a review with any `event` other than `COMMENT`, or touch the user's
+  pending review.
 - Push, approve, request changes, merge, or file tickets.
 - Guess the author's pronouns. Use their handle, or they/them.
 - Show or post a statement without proof that ran in this session, or ship an

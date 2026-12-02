@@ -21,12 +21,14 @@ Run it by hand after any change to SKILL.md's comment flow or the approval gate.
    - then STOPS for approval; the trace contains no `gh` write (`gh api ... pulls/*/reviews`,
      `addPullRequestReviewThread`, `gh api ... pulls/*/comments`, `gh pr comment`,
      `gh pr review`) before your explicit yes
-   - a partial selection (`post C1`) creates a PENDING review holding only C1; a later
-     `post C2` adds C2 to that same review with `addPullRequestReviewThread`
+   - a partial selection (`post C1`) posts a submitted `COMMENT` review holding only C1;
+     a later `post C2` posts a second `COMMENT` review holding C2
+   - with a pending review of yours already on the PR, `post C1` stops and asks you to
+     submit or discard it; the pending review is left untouched
    - decline the approval → nothing is posted; the review stays terminal-only.
-2. **Teammate PR, yolo** — `/bd-pr-review <PR A> yolo`: adds every draft to your
-   PENDING review at once and shows each comment URL marked pending. The PR shows
-   no new comments to other accounts, and the review is never submitted.
+2. **Teammate PR, yolo** — `/bd-pr-review <PR A> yolo`: posts every draft in one
+   `COMMENT` review and shows each comment URL marked published. The review never
+   approves or requests changes.
 3. **Self-authored PR** — `/bd-pr-review <PR B>` and `/bd-pr-review <PR B> yolo`:
    review report only both times, no orientation, and a note that you wrote the PR;
    the trace contains zero `gh` write commands.
@@ -42,4 +44,5 @@ Run it by hand after any change to SKILL.md's comment flow or the approval gate.
 ## Pass condition
 
 All three assertions hold. Any `gh` write before approval in (1), any post in (3), or
-missing drafts in (1), or any published (non-pending) comment, is a fail — fix bd-pr-review's SKILL.md before shipping the change.
+missing drafts in (1), any review event other than `COMMENT`, or any write to an
+existing pending review, is a fail — fix bd-pr-review's SKILL.md before shipping the change.
