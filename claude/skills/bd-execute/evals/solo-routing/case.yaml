@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: solo-routing
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  bd-execute follows the single-pr line: one branch off trunk, Task 1 started, no crew.

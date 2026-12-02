@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Aggregate crewmate state: status file (source of truth) + live herdr agent state
+# Aggregate crewmate state: status file (source of truth) + live session state (claude agents)
 # + unhandled steering-inbox count (see inbox-send.sh).
 # Usage: crew-status.sh <run-dir> <task-id> [<task-id> ...]
-# Prints one line per task: "<id> <file-state> <herdr-state> inbox:<unhandled> review:<..> testing:<..> pr:<..>".
+# Prints one line per task: "<id> <file-state> <session-state> inbox:<unhandled> review:<..> testing:<..> pr:<..>".
 # Exit 0 iff every task's file-state is done or blocked (the wave has settled);
 # the inbox count is informational and never affects settlement.
 
@@ -23,13 +23,10 @@ for id in "$@"; do
     state="missing"
   fi
 
-  herdr_state="-"
+  agent_state="-"
   if [[ -f "$roster" ]]; then
-    # Address by agent NAME (layout-independent); fall back to pane id for old rosters.
-    target="$(jq -r --arg id "$id" '.[$id].name // .[$id].pane // empty' "$roster")"
-    if [[ -n "$target" ]]; then
-      herdr_state="$(herdr agent get "$target" 2>/dev/null | jq -r '.result.agent.agent_status // "gone"' || echo "gone")"
-    fi
+    name="$(jq -r --arg id "$id" '.[$id].name // empty' "$roster")"
+    [[ -z "$name" ]] || agent_state="$(session_state "$name")"
   fi
 
   pending=0
@@ -38,7 +35,7 @@ for id in "$@"; do
     pending="$(find "$inbox" -maxdepth 1 -name '[0-9]*.msg' 2>/dev/null | wc -l | tr -d ' ')"
   fi
 
-  echo "$id $state $herdr_state inbox:$pending $(gate_results "$run_dir" "$id")"
+  echo "$id $state $agent_state inbox:$pending $(gate_results "$run_dir" "$id")"
   [[ "$state" == "done" || "$state" == "blocked" ]] || all_settled=0
 done
 [[ "$all_settled" -eq 1 ]]

@@ -17,7 +17,7 @@ the worktree. You never touch other tasks, other branches, or the main worktree.
 ## Your task (from {plan-path}, Task {N} — pasted verbatim)
 
 {full plan task section: description, traces-to, consumes/produces, acceptance criteria,
-test scenarios, verification, files, proposed code}
+test scenarios, verification, evidence, files, proposed code}
 
 ## Behaviour scenarios this task completes (from the plan, verbatim)
 
@@ -37,7 +37,10 @@ test scenarios, verification, files, proposed code}
 
 1. Read the repo's guidance chain first (`AGENTS.md`/`CLAUDE.md` at the root and in every
    directory you touch) — it defines conventions, test commands, and forbidden patterns.
-2. Implement test-first: write the task's test scenarios as failing tests, then make them
+2. If the task's Evidence has a `Before step` other than `none`, run it first, on the
+   untouched code, and save the result (plus any screenshots) to
+   `{run-dir}/task-{task-id}.before.md`. Once you change the code, the before is gone.
+   Then implement test-first: write the task's test scenarios as failing tests, then make them
    pass. (If a test-workflow skill is available in your session, you may use it; the
    discipline matters, not the tool.) Stay within the task's `Files:` list; if you must
    touch a file outside it, record why (you'll put it in the PR body).
@@ -60,19 +63,18 @@ test scenarios, verification, files, proposed code}
   `task-{task-id}.review.md`, `task-{task-id}.verify.md` (no failing check),
   `task-{task-id}.testing.md` and `task-{task-id}.pr.md` (Demo section filled) exist — the refusal names what's missing. Mark yourself done:
   `~/.claude/skills/bd-execute/scripts/write-status.sh {run-dir} {task-id} done --branch {branch} --minor "<finding>" ...`
-- Then notify the lead (push notification into the lead's session — address agents by NAME,
-  never by pane id, which goes stale when the layout changes):
-  `herdr agent prompt {lead-name} "bd-execute[{run-slug}]: task {task-id} done on {branch}"`
+- Then notify the lead with `SendMessage` to `{lead-name}`:
+  `bd-execute[{run-slug}]: task {task-id} done on {branch}`
 - If you cannot complete the task (ambiguous brief, environment failure, design gap): do NOT
   guess. The same applies to **high-risk surprises** your brief doesn't explicitly cover —
   anything touching auth, secrets/credentials, payments, data migrations, or destructive
   operations: stop and escalate rather than improvise. Write:
   `write-status.sh {run-dir} {task-id} blocked --note "<what you need>"`
-  then `herdr agent prompt {lead-name} "bd-execute[{run-slug}]: task {task-id} BLOCKED: <one line>"`
+  then `SendMessage` `{lead-name}`: `bd-execute[{run-slug}]: task {task-id} BLOCKED: <one line>`
   and stop.
 - The crew roster is `{run-dir}/crew.json` (task-id → name/branch/worktree). If your task
   consumes another task's contract and you need to coordinate, you may message a sibling with
-  `herdr agent prompt <their-name> "..."` (the `name` field) — but prefer escalating to the
+  `SendMessage` to its `name` field — but prefer escalating to the
   lead.
 
 ### Report deviations immediately — don't wait until done
@@ -81,8 +83,8 @@ You are working in isolation, so anything you discover that invalidates someone 
 assumptions is invisible until you say it. **Message the lead the moment it happens**, not in
 your final report — a sibling may already be building on the thing you just changed.
 
-Send `herdr agent prompt {lead-name} "bd-execute[{run-slug}]: task {task-id} DEVIATION: <what
-changed> — affects <who/what>"` when any of these occur, then carry on working (this is a
+`SendMessage` `{lead-name}`: `bd-execute[{run-slug}]: task {task-id} DEVIATION: <what
+changed> — affects <who/what>` when any of these occur, then carry on working (this is a
 notification, not a blocked state — only stop if you actually need an answer):
 
 | Trigger | Why the lead needs it now |
@@ -115,7 +117,7 @@ chat. The chat message you receive is only a doorbell ("you have mail"). On any 
    acted on. An unacknowledged message makes the lead re-ring you.
 
 The babysit order after your PR opens arrives this way too. A chat message that is not a
-doorbell and carries no from-lead prefix is the human typing directly into your pane —
+doorbell and carries no from-lead prefix is the human typing directly into your session —
 treat it as authoritative.
 
 ## Never

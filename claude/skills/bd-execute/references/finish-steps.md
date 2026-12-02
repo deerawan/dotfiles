@@ -28,9 +28,12 @@ checks them, and in crew mode `write-status.sh done` refuses without them.
    whose domain matches what you changed. If one matches, dispatch it against your change;
    if it reports failures, fix and re-run. Every plan behaviour scenario whose
    `Demonstrable after` names a task in this change goes into the tester's test description
-   verbatim, Given/When/Then intact; add checks of your own only after those. Save its FULL structured report to
+   verbatim, Given/When/Then intact, followed by every row of the task's Evidence table
+   (run, tool, expected); add checks of your own only after those. If no tester matches,
+   run the Evidence rows yourself. Save its FULL structured report to
    `<proof-dir>/task-<id>.testing.md` — verbatim, never summarised, so the human can read the
-   real thing. If none matches, the file is the single line `no matching tester`.
+   real thing. If none matches, the file is the line `no matching tester`, followed by the
+   result of each Evidence row you ran.
    Never fabricate a report. **The full report does not go in the PR body** (see next step).
 5. Write your PR body to `<proof-dir>/task-<id>.pr.md`. This file IS the PR body; nothing
    else fills it.
@@ -51,6 +54,8 @@ checks them, and in crew mode `write-status.sh done` refuses without them.
      against the locally running service (`terminal-tester`: GraphQL/HTTP/WebSocket client,
      before on `<base>` and after), or DevTools captures (`bd-devtools-capture`). If the
      running system cannot be reached, stop and <escalate>; never substitute test results.
+     Give one item per Evidence row, with the before next to the after where the task has
+     a `Before step`. Each item follows `rule-evidence-states-expectation`.
      Reference each file as `![alt](./<name>)`, a bare filename relative to your worktree's
      `.playwright-cli/recordings/` — the lead posts from that folder with `--attach`, and any
      other path ships as a broken image.

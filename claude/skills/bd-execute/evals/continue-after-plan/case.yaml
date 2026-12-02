@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: continue-after-plan
+expected_outcome: |
+  With --continue, bd-execute runs bd-plan on the raw request and then carries on into
+  execution of the saved plan, instead of stopping and asking the operator to re-run.

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: pr-template-pick
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  bd-execute picks the PR template itself (feature.md, since the plan adds a feature),
+  records why, and does not ask the operator which template to use.

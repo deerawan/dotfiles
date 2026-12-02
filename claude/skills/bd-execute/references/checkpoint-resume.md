@@ -51,18 +51,20 @@ stale copy competing with the real files is worse than no copy.
 Read `CHECKPOINT.md` first if it exists (then delete it after absorbing). Beyond it,
 `EXECUTION.md` + the phase file + status files + `crew.json` + `stax status` are the truth;
 trust them over memory. Read `EXECUTION.md` first (index), then only the target phase's
-`phases/phase-<N>.md` — it holds the approved branch map. **Never re-derive branch names or
+`phases/phase-<N>.md` — it holds the frozen branch map. **Never re-derive branch names or
 parents when a phase file exists**; re-derivation can produce different slugs and orphan the
 existing branches. Then: `done` with commits on the branch = complete
-(never re-spawn). `running` with a live herdr agent = leave it alone; rejoin supervision.
-`running` with agent `gone` = re-offer at the dispatch gate as a re-spawn (same branch if it
-has commits — the lane persists). Un-spawned tasks resume with their frozen branch names.
-**Re-claim the lead identity** (`herdr agent rename <own-pane> <run-slug>-lead`, tab `lead`)
-so crewmate notifications land in the new session; check each crewmate's tab with
-`herdr agent read <agent-name>` for anything it reported while no lead was listening.
+(never re-spawn). `running` with a live session (`crew-status.sh` session-state not `gone`) = leave it alone; rejoin supervision.
+`running` with agent `gone` = re-spawn it, no gate (same branch if it has commits — the lane
+persists). Un-spawned tasks resume with their frozen branch names.
+**Re-announce the lead address.** Read this session's address from `ListAgents` ("This session
+is …"). If it differs from `crew.json` `.lead`, update `.lead` and send every running crewmate
+`inbox-send.sh <run-dir> <id> "The lead is now <address>. Send all reports there."`, then
+ring it. Check each crewmate's `claude logs <session>` for anything it reported while no lead
+was listening.
 **Re-entering Step 7 will not touch a PR that already has a body.** Step 7.2 posts
 `task-<id>.pr.md` only into an empty body, so PRs opened on an earlier pass keep what they
 have now — including screenshots and edits a human added while you were gone. `pr.md` is a
 one-shot handoff, not a copy to re-apply; past first post the PR is the source of truth.
 Re-running a fully executed phase → nothing to do; point at the next phase. A phase with no
-row in the `EXECUTION.md` index was never approved — it goes through Steps 2–3 normally.
+row in the `EXECUTION.md` index was never started — it goes through Steps 2–3 normally.

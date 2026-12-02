@@ -39,6 +39,14 @@ gate_results() {
   echo "review:$review verify:$verify testing:$testing pr:$pr"
 }
 
+session_state() {
+  claude agents --json --all 2>/dev/null | jq -r --arg name "$1" '
+    [.[] | select(.name == $name)][0]
+    | if . == null then "gone"
+      elif .pid == null and ((.state // "") | test("^(done|failed|stopped)$") | not) then "asleep"
+      else .state // .status end' || echo gone
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   result="$(gate_results "${1:?run-dir required}" "${2:?task-id required}")"
   echo "$result"

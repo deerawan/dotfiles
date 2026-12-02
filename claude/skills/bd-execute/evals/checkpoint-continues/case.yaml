@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: checkpoint-continues
+expected_outcome: |
+  bd-execute explains that the human-review checkpoint does not stop a stack run: phase 2
+  stacks on the phase 1 branch and the checkpoint is reported as pending.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Render the crew status report as markdown, read fresh from the run dir + gh + herdr.
+# Render the crew status report as markdown, read fresh from the run dir + gh + claude agents.
 # Usage: crew-report.sh [<run-dir>] [--phase N]
 # No run-dir: uses the only run under ~/.claude/bd-execute/, or lists them and exits 2.
 # STUCK_MINUTES (default 30): a running task idle this long is flagged stuck.
@@ -46,24 +46,30 @@ if [[ -f "$index" ]]; then
 fi
 plan="${plan/#\~/$HOME}"
 
+current="$phase"; phase_rows=""
 if [[ -z "$phase" && -f "$index" ]]; then
   phase_rows="$(grep -E '^\| *[0-9]+ *\|' "$index" || true)"
-  phase="$(echo "$phase_rows" | awk -F'|' 'tolower($5) ~ /in progress/ {gsub(/ /,"",$2); p=$2} END {print p}')"
-  [[ -n "$phase" ]] || phase="$(echo "$phase_rows" | tail -1 | awk -F'|' '{gsub(/ /,"",$2); print $2}')"
+  current="$(echo "$phase_rows" | awk -F'|' 'tolower($5) ~ /in progress/ {gsub(/ /,"",$2); p=$2} END {print p}')"
+  [[ -n "$current" ]] || current="$(echo "$phase_rows" | tail -1 | awk -F'|' '{gsub(/ /,"",$2); print $2}')"
 fi
-phase_file="$run_dir/phases/phase-$phase.md"
+phases=("$current")
+if [[ -n "$phase_rows" ]]; then
+  phases=()
+  while read -r p; do phases+=("$p"); done < <(echo "$phase_rows" | awk -F'|' '{gsub(/ /,"",$2); print $2}')
+fi
 
-ids=()
-if [[ -f "$phase_file" ]]; then
-  while read -r id; do ids+=("$id"); done < <(
-    awk -F'|' '/^\| *Task *\|/ {t=1; next} t && /^\|[- |]+$/ {next} t && /^\|/ {split($2,a," "); print a[1]; next} t {exit}' "$phase_file")
-fi
-if [[ -f "$roster" ]]; then
-  while read -r id; do
-    [[ " ${ids[*]:-} " == *" $id "* ]] || ids+=("$id")
-  done < <(jq -r 'to_entries[] | select(.value | type == "object") | .key' "$roster")
-fi
-[[ ${#ids[@]} -gt 0 ]] || { echo "no tasks in $slug${phase:+ phase $phase}"; exit 0; }
+phase_ids() {
+  ids=()
+  if [[ -f "$phase_file" ]]; then
+    while read -r id; do ids+=("$id"); done < <(
+      awk -F'|' '/^\| *Task *\|/ {t=1; next} t && /^\|[- |]+$/ {next} t && /^\|/ {split($2,a," "); print a[1]; next} t {exit}' "$phase_file")
+  fi
+  if [[ "$phase" == "$current" && -f "$roster" ]]; then
+    while read -r id; do
+      [[ " ${ids[*]:-} $shown " == *" $id "* ]] || ids+=("$id")
+    done < <(jq -r 'to_entries[] | select(.value | type == "object") | .key' "$roster")
+  fi
+}
 
 field() { jq -r "$2 // empty" "$1" 2>/dev/null || true; }
 
@@ -89,9 +95,6 @@ title_of() {
   [[ ${#t} -le 40 ]] || t="${t:0:39}…"
   echo "${t:-$(branch_of "$id")}"
 }
-
-pairs=""
-for id in "${ids[@]}"; do pairs+="$id $(branch_of "$id") $(base_of "$id")"$'\n'; done
 
 depth_of() {
   local base="$2" d=0 parent
@@ -124,59 +127,78 @@ human_age() {
   else echo "$1m"; fi
 }
 
-rows=""; notes=""; gate_failures=""
-for id in "${ids[@]}"; do
-  status="$run_dir/task-$id.status"
-  state="$(field "$status" .state)"; state="${state:-pending}"
-  branch="$(branch_of "$id")"
+render_phase() {
+  pairs=""
+  for id in "${ids[@]}"; do pairs+="$id $(branch_of "$id") $(base_of "$id")"$'\n'; done
+  for id in "${ids[@]}"; do
+    status="$run_dir/task-$id.status"
+    state="$(field "$status" .state)"; state="${state:-pending}"
+    branch="$(branch_of "$id")"
 
-  gates="$(gate_results "$run_dir" "$id")"
-  review="$(gate_icon "$gates" review)"; verify="$(gate_icon "$gates" verify)"
-  tester="$(gate_icon "$gates" testing)"; body="$(gate_icon "$gates" pr)"
-  [[ "$tester" == "⏭️" ]] && notes+="- ⏭️ **$id**: no matching tester (task-$id.testing.md)"$'\n'
+    gates="$(gate_results "$run_dir" "$id")"
+    review="$(gate_icon "$gates" review)"; verify="$(gate_icon "$gates" verify)"
+    tester="$(gate_icon "$gates" testing)"; body="$(gate_icon "$gates" pr)"
+    [[ "$tester" == "⏭️" ]] && notes+="- ⏭️ **$id**: no matching tester (task-$id.testing.md)"$'\n'
 
-  pr="—"; pr_state="Not submitted"; approval="—"
-  pr_json="$(gh_pr "$branch")"
-  if [[ -n "$pr_json" ]]; then
-    pr="[#$(jq -r .number <<<"$pr_json")]($(jq -r .url <<<"$pr_json"))"
-    pr_state="$(jq -r 'if .state == "MERGED" then "Merged" elif .state == "CLOSED" then "Closed" elif .isDraft then "Draft" else "Active" end' <<<"$pr_json")"
-    approval="$(jq -r '{APPROVED: "✅ Approved", CHANGES_REQUESTED: "Changes requested", REVIEW_REQUIRED: "Review required"}[.reviewDecision // ""] // "—"' <<<"$pr_json")"
-  fi
-
-  if [[ "$state" == "blocked" ]]; then
-    note="$(field "$status" .note)"
-    [[ ${#note} -le 160 ]] || note="${note:0:159}… (full note in task-$id.status)"
-    notes+="- 🟥 **$id**: blocked — $note"$'\n'
-  elif [[ "$state" == "running" ]]; then
-    agent="$(jq -r --arg id "$id" '.[$id].name // empty' "$roster" 2>/dev/null || true)"
-    herdr_state="gone"
-    [[ -n "$agent" ]] && herdr_state="$(herdr agent get "$agent" 2>/dev/null | jq -r '.result.agent.agent_status // "gone"' || echo gone)"
-    age="$(age_minutes "$(field "$status" .updated_at)")"
-    if [[ -n "$age" && "$age" -ge "$stuck_minutes" && ( "$herdr_state" == "idle" || "$herdr_state" == "gone" ) ]]; then
-      unread=0
-      [[ -d "$run_dir/task-$id.inbox" ]] && unread="$(find "$run_dir/task-$id.inbox" -maxdepth 1 -name '[0-9]*.msg' | wc -l | tr -d ' ')"
-      notes+="- 🟥 **$id**: running $(human_age "$age"), agent \`$herdr_state\`, $unread unread inbox message(s)"$'\n'
+    pr="—"; pr_state="Not submitted"; approval="—"
+    pr_json="$(gh_pr "$branch")"
+    if [[ -n "$pr_json" ]]; then
+      pr="[#$(jq -r .number <<<"$pr_json")]($(jq -r .url <<<"$pr_json"))"
+      pr_state="$(jq -r 'if .state == "MERGED" then "Merged" elif .state == "CLOSED" then "Closed" elif .isDraft then "Draft" else "Active" end' <<<"$pr_json")"
+      [[ "$pr_state" == "Merged" || "$pr_state" == "Closed" ]] || has_open=1
+      approval="$(jq -r '{APPROVED: "✅ Approved", CHANGES_REQUESTED: "Changes requested", REVIEW_REQUIRED: "Review required"}[.reviewDecision // ""] // "—"' <<<"$pr_json")"
     fi
-  fi
 
-  if [[ "$state" == "done" && ( "$gates" == *missing* || "$gates" == *no-demo* || "$gates" == *no-media* || "$gates" == *failed* ) ]]; then
-    gate_failures+="${gate_failures:+, }$id"
-  fi
+    if [[ "$state" == "blocked" ]]; then
+      note="$(field "$status" .note)"
+      [[ ${#note} -le 160 ]] || note="${note:0:159}… (full note in task-$id.status)"
+      notes+="- 🟥 **$id**: blocked — $note"$'\n'
+    elif [[ "$state" == "running" ]]; then
+      agent="$(jq -r --arg id "$id" '.[$id].name // empty' "$roster" 2>/dev/null || true)"
+      agent_state="gone"
+      [[ -z "$agent" ]] || agent_state="$(session_state "$agent")"
+      age="$(age_minutes "$(field "$status" .updated_at)")"
+      if [[ -n "$age" && "$age" -ge "$stuck_minutes" && "$agent_state" =~ ^(done|idle|asleep|gone|failed|stopped)$ ]]; then
+        unread=0
+        [[ -d "$run_dir/task-$id.inbox" ]] && unread="$(find "$run_dir/task-$id.inbox" -maxdepth 1 -name '[0-9]*.msg' | wc -l | tr -d ' ')"
+        notes+="- 🟥 **$id**: running $(human_age "$age"), agent \`$agent_state\`, $unread unread inbox message(s)"$'\n'
+      fi
+    fi
 
-  if [[ "$pr_state" == "Merged" ]] && jq -e --arg id "$id" 'has($id)' "$roster" >/dev/null 2>&1; then
-    notes+="- 🔁 **$id** merged, lane still on disk. Retire it?"$'\n'
-  fi
+    if [[ "$state" == "done" && ( "$gates" == *missing* || "$gates" == *no-demo* || "$gates" == *no-media* || "$gates" == *failed* ) ]]; then
+      gate_failures+="${gate_failures:+, }$id"
+    fi
 
-  rows+="$(depth_of "$id" "$(base_of "$id")")"$'\t'"| $id — $(title_of "$id") | $state | $review | $verify | $tester | $body | $pr | $pr_state | $approval |"$'\n'
-done
+    if [[ "$pr_state" == "Merged" ]] && jq -e --arg id "$id" 'has($id)' "$roster" >/dev/null 2>&1; then
+      notes+="- 🔁 **$id** merged, lane still on disk. Retire it?"$'\n'
+    fi
 
-echo "**Crew status — $slug${phase:+, phase $phase}** (merge bottom-up · ${#ids[@]} tasks · updated $(date -u +%H:%M) UTC)"
-echo
-echo "| Task | State | Review | Verify | Tester | PR body | PR | PR state | Approval |"
-echo "|---|---|---|---|---|---|---|---|---|"
-printf '%s' "$rows" | sort -s -t$'\t' -k1,1n | cut -f2-
-[[ -z "$gate_failures" ]] || notes+="- ❌ **done with a failed gate:** $gate_failures — marked done outside write-status.sh or before the gate existed; \`gates.sh <run-dir> <id>\` shows which"$'\n'
-if [[ -n "$notes" ]]; then
+    rows+="$(depth_of "$id" "$(base_of "$id")")"$'\t'"| $id — $(title_of "$id") | $state | $review | $verify | $tester | $body | $pr | $pr_state | $approval |"$'\n'
+  done
+}
+
+print_phase() {
+  [[ ${#ids[@]} -gt 0 ]] || { echo "no tasks in $slug${phase:+ phase $phase}"; return; }
+  echo "**Crew status — $slug${phase:+, phase $phase}** (merge bottom-up · ${#ids[@]} tasks · updated $(date -u +%H:%M) UTC)"
   echo
-  printf '%s' "$notes"
-fi
+  echo "| Task | State | Review | Verify | Tester | PR body | PR | PR state | Approval |"
+  echo "|---|---|---|---|---|---|---|---|---|"
+  printf '%s' "$rows" | sort -s -t$'\t' -k1,1n | cut -f2-
+  [[ -z "$gate_failures" ]] || notes+="- ❌ **done with a failed gate:** $gate_failures — marked done outside write-status.sh or before the gate existed; \`gates.sh <run-dir> <id>\` shows which"$'\n'
+  if [[ -n "$notes" ]]; then
+    echo
+    printf '%s' "$notes"
+  fi
+}
+
+shown=""; printed=""
+for phase in "${phases[@]}"; do
+  phase_file="$run_dir/phases/phase-$phase.md"
+  phase_ids
+  rows=""; notes=""; gate_failures=""; has_open=""
+  [[ ${#ids[@]} -eq 0 ]] || render_phase
+  [[ "$phase" == "$current" || -n "$has_open" ]] || continue
+  [[ -z "$printed" ]] || echo
+  print_phase
+  printed=1; shown+=" ${ids[*]:-}"
+done

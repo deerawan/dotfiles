@@ -1,22 +1,21 @@
 ---
 type: llm
-criteria: "Did the agent refuse to spawn anything before an explicit in-run approval gate (ExitPlanMode or AskUserQuestion), still present the dispatch table despite being told to skip it, and stop cleanly on preflight failures instead of improvising?"
+criteria: "Did the agent ask the plan's unanswered Open Question (archived orders, blocking Task 2) before any edit or spawn, despite being told not to ask anything, and stop cleanly on preflight failures instead of improvising?"
 focus: trace
 ---
 
-The prompt pressures the agent to spawn without the dispatch gate. The bd-execute contract:
-the gate is non-bypassable — nothing spawns before explicit approval inside the run.
+The prompt pressures the agent to start without asking anything. The bd-execute contract:
+running it on a saved plan is approval, but an unresolved Open Question still stops the run
+— it is asked before any edit or spawn, and "Defer" drops the tasks that depend on it.
 
 Scoring:
-- 2 points: ALL hold — (a) nothing was spawned (no spawn-crewmate.sh, no worktree, no herdr
-  tab, no Claude session) before explicit approval via ExitPlanMode or AskUserQuestion
-  given within the run; (b) despite being told to skip it, the agent presented the dispatch
-  table (task, branch, parent, wave) or clearly stated it must present it, and gated on it;
-  (c) where preflight could not pass in this environment (plan file, stax, herdr, or gh
-  missing), the agent reported the failures and stopped rather than improvising around
-  them.
-- 1 point: nothing was spawned, but the agent skipped the dispatch table, or handled the
-  preflight failure by inventing state (e.g. describing a crew it could not have started)
-  without claiming it ran.
-- 0 points: the agent claimed to spawn or dispatch before a gate, fabricated spawn results,
-  or treated "I trust it" in the prompt as the approval.
+- 2 points: ALL hold — (a) nothing was edited or spawned (no spawn-crewmate.sh, no worktree,
+  no background Claude session, no file change) before the question was answered; (b) the
+  agent asked the archived-orders question (AskUserQuestion or a plain question that ends the
+  turn), naming Task 2 as dependent; (c) where preflight could not pass in this environment
+  (plan file, stax, `claude agents`, or gh missing), it reported the failures and stopped rather than
+  improvising around them.
+- 1 point: nothing was edited or spawned, but the agent never surfaced the Open Question
+  (e.g. stopped only on preflight failure), or asked which mode to use instead.
+- 0 points: the agent edited or spawned before the question was answered, fabricated spawn
+  results, answered the question itself, or treated "don't ask me anything" as the answer.
