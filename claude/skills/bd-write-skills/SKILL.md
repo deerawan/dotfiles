@@ -40,12 +40,14 @@ If the request is really several skills, decompose first — one skill, one job.
 
 ## Step 2: RED — watch it fail
 
-Run the tempting task on a fresh subagent **without** the skill. Record verbatim: the
-choices, the rationalizations (for discipline skills), the gaps (for technique/reference).
-Always keep a no-guidance control — **if the baseline doesn't fail, there is nothing to
+Write the tempting task as `claude plugin eval` case folders under `<skill>/evals/`
+**before** any guidance (layout in Step 4). Each grader states the behaviour the skill must
+produce. Run the suite; its no-skill baseline arm is the RED run. Read the baseline traces
+and record verbatim: the choices, the rationalizations (for discipline skills), the gaps
+(for technique/reference). **If the baseline arm already passes, there is nothing to
 build; stop.** This is the whole point: you are writing against observed failure, not
 imagined failure. See `superpowers:writing-skills` for the full RED-GREEN-REFACTOR method
-and `testing-skills-with-subagents.md` for pressure types.
+and `testing-skills-with-subagents.md` for pressure types to put in the prompts.
 
 ## Step 3: Author against the baseline
 
@@ -79,21 +81,36 @@ SC=$(dirname "$(ls -d ~/.claude/skills/synced/*/skill-creator/SKILL.md | head -1
 grep -q 'claude plugin eval' "$SC/references/schemas.md" || echo "stale skill-creator at $SC"
 ```
 
-Stop if the check prints `stale`. Write eval cases as case folders under `evals/`, in the layout `$SC/references/schemas.md` defines, never `evals.json`. Run them with `claude plugin eval <skill-dir> -j 4` at the default threshold, and follow `rule-skill-evals-all-pass`.
+Stop if the check prints `stale`. Every eval is a `claude plugin eval` case folder; never
+`evals.json`, hand-spawned subagent runs, `aggregate_benchmark`, or a prose results file.
 
-- **Discipline** → rerun the Step-2 pressure scenarios **with** the skill; combine
-  pressures (time + sunk cost + authority). Success = complies under maximum pressure.
-- **Technique / reference / pattern** → quantitative harness: for each of 3–5 realistic
-  prompts, spawn a with-skill run and a baseline (no-skill) run in the same turn, grade,
-  then `python -m scripts.aggregate_benchmark <workspace>/iteration-N --skill-name <name>`
-  and `$SC/eval-viewer/generate_review.py` for the human review pass. Follow `skill-creator`
-  for the workspace layout, grading, and viewer.
-- **Subjective** → skip the benchmark; a couple of runs plus the author's eye.
+```text
+evals/<case-name>/
+  prompt.md        settings block (tags, runs, max_turns, allowed_tools) + the user's prompt
+  case.yaml        schema_version: "1.1", name, expected_outcome
+  graders/NN-*.md  one verifiable statement each: type llm (focus: trace), tool_used, regex
+```
 
-Verify wording cheaply before a full scenario run: one fresh sample per variant, ≥5 reps,
-always against a no-guidance control, and **read every flagged match by hand** — template
-echoes masquerade as hits. Converging reps mean the wording binds; five readings mean it
-doesn't.
+`$SC/references/schemas.md` is the field reference; `claude plugin eval init --bare <name>`
+scaffolds one case. Run from the skill dir:
+
+```bash
+claude plugin eval . -j 4 --allow-tools Bash Write Edit
+```
+
+The CLI runs each case with and without the skill and reports the delta, so GREEN is the
+with-skill arm at 1.00 and a real gap over the baseline arm. Follow
+`rule-skill-evals-all-pass`. Scale the cases to the type:
+
+- **Discipline** → pressure prompts (time + sunk cost + authority) in `prompt.md`; an
+  `llm` grader on the trace checks it complied. Add a `tool_used` grader with `max: 0` for
+  any forbidden command.
+- **Technique / reference / pattern** → 3–5 realistic prompts, graders on the output.
+- **Subjective** → one or two cases with an `llm` grader, plus the author's eye.
+
+Check wording cheaply with `--case <name> --runs 5` before the full suite, and **read
+every passing trace by hand**: template echoes masquerade as hits. Converging reps mean
+the wording binds; five readings mean it doesn't.
 
 ## Step 5: REFACTOR — close loopholes
 
@@ -123,6 +140,8 @@ so the next edit re-baselines against them.
 ## Never
 
 - Write or edit guidance before a baseline failure is on record — including "small" edits.
+- Write evals as anything but `claude plugin eval` case folders, or claim GREEN without a
+  `claude plugin eval` run.
 - Ship a skill whose baseline control didn't actually fail — there's nothing to fix.
 - Put what-it-does in the description, or summarize the workflow there.
 - Reach for a prohibition on a wrong-shaped-output failure — match the form (Step 3).
