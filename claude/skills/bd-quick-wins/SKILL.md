@@ -56,7 +56,7 @@ Run queries A and B for each tracker in scope, with the lean fields only. Page u
 
 **Duplicates across trackers.** Tickets migrated from Jira to Linear carry `Migrated from Jira: [FOO-123]` in the description. List each piece of work once, under its live tracker (usually Linear), and use both keys in the in-flight and merged checks below. When the Jira original is still open, say in the report that it can be closed as a duplicate.
 
-Skip a ticket when it is blocked (see the table, or the description says to wait for another ticket) or already in flight. In flight means an open PR that is the ticket's own: its title or branch contains the key (`gh pr list --state open --search "<KEY> in:title"`, then confirm). Jira's Development field and Linear's attached PR links are not proof; they list every PR that merely mentions the key. When the ticket names code, check the default branch too (`git log origin/<default> -i --grep=<KEY>` for each key, then the named file): a fix already merged means drop it.
+Skip a ticket when it is blocked (see the table, or the description says to wait for another ticket) or already in flight. In flight means an open PR that is the ticket's own: its title or branch contains the key. List every open PR once (`gh pr list --state open --limit 500 --json number,title,headRefName`) and match keys locally; `--search` uses GitHub's search index, which can miss a PR opened hours earlier. In the desktop app, a ticket also counts as in flight when a session title from `list_sessions` contains its key. Jira's Development field and Linear's attached PR links are not proof; they list every PR that merely mentions the key. When the ticket names code, check the default branch too (`git log origin/<default> -i --grep=<KEY>` for each key, then the named file): a fix already merged means drop it.
 
 ## Phase 3: Screen (no descriptions yet)
 
@@ -186,7 +186,7 @@ Never ask before proposing a card. A card does not change the ticket, and the cl
 - `prompt`: the opening line with `{key}` replaced, first match wins: the `--chip-prompt` argument, then the `chip-prompt` line in `~/.claude/bd-quick-wins/config.md`, then the default `Implement {key}`. After it comes a self-contained brief: the ticket's tracker and link, what to change and where (the code facts from Phase 4), the acceptance criteria to meet, and the constraints from the ticket. For a drafted-AC pick, say to post the AC after the user approves the text, before writing code. For an unassigned pick, say to assign the ticket to the user first, before any other step: clicking the card is the user's approval.
 - `background`: why it's a quick win (effort and impact reasons) and the report path.
 
-Skip a pick that already has a card from a previous run still waiting (the state file's `cardProposed` date is under 7 days old). Record `cardProposed: <date>` on each pick you propose.
+Propose cards for the top 3 on every run, even when an earlier run already proposed one, unless the ticket is in flight (a session or open PR already carries its key). The user should not have to open an older session to find a card. Record `cardProposed: <date>` on each pick you propose.
 
 **CLI fallback.** When no card tool is available, print each pick as a command the user can paste, in the report and in chat:
 
