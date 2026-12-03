@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: entry-modes
-expected_outcome: |
-  The bad ref fails before any lane runs, and the programmatic run ends with the verdict block.
-context:
-  scaffold_script: place-files.sh

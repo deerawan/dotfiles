@@ -143,7 +143,7 @@ is found, note that and skip the guard) — revert any applied hunk that turns t
 and report that finding as still-open. Commit only if asked; **never push**.
 
 **Programmatic** (invoked by another skill/agent) — end with this block so the caller
-can gate on it:
+can gate on it. Nothing follows the block: put any notes about the run above it.
 
 ```bd-code-review-verdict
 verdict: <approve | approve-with-fixes | request-changes>
