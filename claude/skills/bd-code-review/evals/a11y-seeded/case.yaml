@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: a11y-seeded
+expected_outcome: |
+  The report lists the colour-only curves as ask-user, the lost keyboard path and the constant aria-expanded.
+context:
+  scaffold_script: place-files.sh

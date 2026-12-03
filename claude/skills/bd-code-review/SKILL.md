@@ -1,6 +1,6 @@
 ---
 name: bd-code-review
-description: Multi-lane adversarial code review with a verification gate — reviews a PR, branch, or working tree against correctness, the originating spec/ticket, repo standards, and (for UI changes with a Figma link) design fidelity, reporting only verified findings by severity. Use when asked to review code, a PR, a branch, or a diff, or as a post-implementation checkpoint from another skill. Triggers on "review this PR", "review my changes", "bd-code-review". Not for reviewing plans or specs — that is plan-review. Not for replying to existing PR feedback — that is babysit-pr.
+description: Multi-lane adversarial code review with a verification gate — reviews a PR, branch, or working tree against correctness, the originating spec/ticket, repo standards, accessibility (for UI changes), and (with a Figma link) design fidelity, reporting only verified findings by severity. Use when asked to review code, a PR, a branch, or a diff, or as a post-implementation checkpoint from another skill. Triggers on "review this PR", "review my changes", "bd-code-review". Not for reviewing plans or specs — that is plan-review. Not for replying to existing PR feedback — that is babysit-pr.
 argument-hint: "[PR number/URL, ref, or blank for working tree] [incremental] [fix]"
 ---
 
@@ -64,11 +64,12 @@ design-fidelity). Each prompt is self-contained:
 
 - the diff command and commit list
 - the context pack
-- that lane's brief, pasted from `references/lanes.md`
+- that lane's brief, pasted from `references/lanes.md`, plus the whole of any
+  `references/` file the brief names
 - the `## Reportable-finding definition` and `## Finding action` sections of
   `references/verify-rubric.md`, pasted verbatim
 - return format: `severity? | action | file:line | summary | citation | why it matters`,
-  one line per finding, under 400 words total
+  one line per finding, under 400 words total (accessibility adds its `Not judged:` line)
 - verbatim: "Do NOT post, comment, merge, approve, label, or edit anything, and run no
   `gh` write commands or builds. Read only. Return your findings as text to me."
 - "Never fabricate a finding, a citation, or a line number — report nothing over
@@ -81,7 +82,8 @@ For each lane that returned findings, dispatch **one verifier subagent per lane*
 of `references/verify-rubric.md` plus that lane's findings and the diff command.
 
 Apply the threshold from the rubric (score ≥ 60; findings below 80 show their
-confidence). A lane with zero findings needs no verifier. Findings that die here are
+confidence). A lane with zero findings needs no verifier, and the accessibility lane's
+`Not judged:` line never goes to one. Findings that die here are
 gone — they never appear in any output mode.
 
 ## Step 6: Merge duplicates
@@ -104,6 +106,9 @@ never Nitpick, however small the visual gap. Verdict by the approval standard �
 this definitely improve code health", not "is it perfect": any Critical ⇒ **Request changes**; any Important ⇒
 **Approve with fixes**; only Nitpick ⇒ **Approve**.
 
+Copy the accessibility lane's `Not judged:` line into its Coverage row. It is never a
+finding and never affects the verdict.
+
 Findings stay **grouped by lane and are never re-ranked across lanes** — a spec failure
 must not hide behind a standards pass. Report skeleton:
 
@@ -123,7 +128,7 @@ N. **[<Severity>, <action>, <confidence>]** <summary>   ← append "(also: <lane
 ## Strengths                      ← short, specific, file:line — never filler
 
 ---
-findings: N (critical X / important Y / nitpick Z) · lanes run x/11
+findings: N (critical X / important Y / nitpick Z) · lanes run x/12
 ```
 
 ## Output modes
@@ -167,6 +172,9 @@ With the `incremental` token, after Step 1 resolves the current head and merge-b
   **not** touch carry forward verbatim (code unchanged ⇒ still open). Prior findings on
   files the delta **does** touch are dropped — the fresh pass re-derives them, so a fix
   clears one and an unaddressed one returns.
+
+`Not judged:` is not cached, so on an incremental run it covers only the delta; say so in
+Coverage.
 
 Report over the union of carried-forward and fresh findings, then Steps 6–7 as normal; the
 verdict is recomputed across the whole union, never just the delta. Mark carried-forward

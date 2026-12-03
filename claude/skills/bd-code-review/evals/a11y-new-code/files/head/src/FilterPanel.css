@@ -1,0 +1,12 @@
+.filter-panel .query {
+  border: 1px solid #767676;
+}
+
+.filter-panel .query-invalid {
+  border-color: #c62828;
+}
+
+.filter-panel .query:focus,
+.filter-panel button:focus {
+  outline: none;
+}

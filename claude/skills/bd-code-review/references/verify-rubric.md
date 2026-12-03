@@ -10,8 +10,8 @@ A reportable finding IS all three of:
 
 1. **On a changed line** — introduced or materially altered by this diff.
 2. **Verifiable against a cited source** — the diff itself, a CLAUDE.md/AGENTS.md rule,
-   a spec or ticket line, a Figma property, or git history. The citation travels with
-   the finding.
+   a spec or ticket line, a Figma property, a WCAG 2.2 A/AA criterion, or git history.
+   The citation travels with the finding.
 3. **Something a senior engineer would raise** — it changes what the author should do
    before merging.
 
@@ -22,8 +22,10 @@ the test):
 - Anything a linter, typechecker, or CI build will catch (imports, type errors,
   formatting) — assume those run separately. Not when the diff changes that tool's
   config: a rule it lowers, drops, or newly ignores is reportable, judged under the
-  flags CI actually uses
-- Intentional changes clearly related to the broader change
+  flags CI actually uses. An accessibility rule that only warns, without failing the
+  run, does not count as caught
+- Intentional changes clearly related to the broader change. Matching an approved design
+  does not excuse a WCAG A/AA failure; an exception recorded with an owner does
 - Pedantic nitpicks a senior engineer wouldn't spend review capital on. Code that
   differs from the design spec is never one of these.
 - Issues explicitly silenced in code (lint-ignore comments) for rules CLAUDE.md names
@@ -35,12 +37,13 @@ orthogonal to severity (a Critical can be `ask-user`; a Nitpick can be `auto-fix
 
 - **auto-fix** — one obviously-correct remedy that stays inside the change's stated
   intent. Safe to apply on the reviewer's judgment.
-- **ask-user** — the remedy is the author's call, for either reason:
+- **ask-user** — the remedy is the author's call, for any of these reasons:
   - it undoes or second-guesses something the diff did deliberately — a removed guard, a
-    new flag, a behaviour the intent asked for; or
+    new flag, a behaviour the intent asked for;
   - **the remedy, not the defect, needs authorization**: the smallest honest fix would
     grow the change beyond its intent — new durable state, a schema change, a new
-    subsystem, retry/persistence/background machinery. Say which in the finding.
+    subsystem, retry/persistence/background machinery. Say which in the finding; or
+  - the remedy moves the UI away from its approved design. Name design as the decider.
 
 Classify by the *remedy*, not the topic: a real correctness or security defect stays
 `auto-fix` when the fix is contained, even if it re-adds a little deleted logic — but it
@@ -64,6 +67,10 @@ Source-confirmation rules:
   shows that value/variant.
 - A finding citing the **spec/ticket** survives only if the quoted line exists and means
   what the finding claims.
+- A finding citing **WCAG** survives only if the number, name and level match WCAG 2.2
+  A/AA, the failing condition is met with its exceptions ruled out, and you re-traced the
+  component to its rendered element. Wrapper, spread props, theme or library default
+  supplies it → cut. Needs the running page to prove → 25.
 - **Resolve before flagging:** if a question the finding raises can be answered by
   reading the code, answer it — report only what remains genuinely wrong.
 - **Confirm the action:** keep the reviewer's `auto-fix`/`ask-user` tag when the remedy
@@ -71,7 +78,8 @@ Source-confirmation rules:
   its intent, or `auto-fix` when a tagged `ask-user` is really a contained fix. Missing or
   ambiguous → `ask-user`.
 
-Score each verified finding 0–100:
+Score each verified finding 0–100. For accessibility, "hit in practice" means among people
+who use that input method or assistive technology, not among all users.
 
 - **0** — Not confident at all. A false positive that doesn't stand up to light
   scrutiny, or a pre-existing issue.

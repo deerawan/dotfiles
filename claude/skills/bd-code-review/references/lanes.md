@@ -159,6 +159,21 @@ reaching logic or a query, string-built SQL, missing authz on a new surface, a s
 in code or logs, a dependency with a known vulnerability. Describe the attack in one
 sentence.
 
+## Lane: accessibility
+
+Trigger: the diff changes rendered UI — components, templates, styles, theme, or charts.
+Skip when: no such hunks.
+
+A finding in this lane IS a WCAG 2.2 A/AA criterion that a changed line makes fail, provable
+from code against `references/accessibility.md`. Cite the criterion (number, level) and the
+`file:line` that settles it; name who is blocked from what. Matching the design doesn't clear
+a finding; an exception recorded with an owner does. The action follows the look: a fix that
+changes what the design shows is `ask-user`, one that looks the same (a native element, a
+name, a state) is `auto-fix`. Severity: Critical when someone cannot complete a task the diff
+touches, else Important. End with one `Not judged:` line, at most three checks that need the
+running page (focus moves, zoom, unresolved contrast, screen reader output). Never call the
+UI accessible or compliant.
+
 ## Lane: design-fidelity
 
 Trigger: UI files (components, styles, templates) touched AND a Figma URL was
