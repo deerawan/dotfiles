@@ -131,10 +131,12 @@ Calendar events include an `htmlLink` field — use it to link the event title d
 
 After the briefing, turn each PR in "Awaiting your review" into a card the user can click to start the review.
 
-First call `mcp__ccd_session_mgmt__list_sessions` with `limit: 100` and skip any PR that an active session already covers: its title contains `#<number>` (and the ticket key, when there is one) or its PR matches the PR's URL. Note those PRs in one line with a link to their session, `[title](#<sessionId>)`, instead of a card.
+The card tool is `spawn_task` (or `start_session` in some app versions; use whichever exists). It and `list_sessions` are usually deferred, so load them first with one `ToolSearch` keyword search: `spawn_task start_session list_sessions`. Treat the session as CLI only when that search finds no card tool; a tool missing from your initial tool list is not enough.
 
-- **Desktop app:** call `mcp__ccd_session__start_session` once per PR, with `initiation: "own_initiative"`, `context: "fresh"`, title `Review <TICKET> #<number>` (e.g. `Review FOO-123 #1234`, where `FOO-123` is the first ticket key matching `[A-Z][A-Z0-9]+-\d+` in the PR title; drop it when the title has none), and prompt `/bd-pr-review <url>`. The app shows at most three cards per turn: card the three most urgent (oldest `updatedAt` first) and list the rest as commands.
-- **CLI (no `start_session`):** list one command per PR in its own `text` block so each can be copied (not `bash`: it is a slash command, not a shell command):
+Then call `list_sessions` with `limit: 100` and skip any PR that an active session already covers: its title contains `#<number>` (and the ticket key, when there is one) or its PR matches the PR's URL. Note those PRs in one line with a link to their session, `[title](#<sessionId>)`, instead of a card.
+
+- **Desktop app:** call the card tool once per PR, with title `Review <TICKET> #<number>` (e.g. `Review FOO-123 #1234`, where `FOO-123` is the first ticket key matching `[A-Z][A-Z0-9]+-\d+` in the PR title; drop it when the title has none), and prompt `/bd-pr-review <url>`. The app shows at most three cards per turn: card the three most urgent (oldest `updatedAt` first) and list the rest as commands.
+- **CLI (no card tool):** list one command per PR in its own `text` block so each can be copied (not `bash`: it is a slash command, not a shell command):
 
 ```text
 /bd-pr-review https://github.com/acme/api/pull/1234
