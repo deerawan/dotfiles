@@ -2,7 +2,8 @@
 name: No trigger on plan review
 tags: [trigger]
 runs: 2
-max_turns: 15
+max_turns: 30
+timeout_seconds: 900
 ---
 
 Write a short implementation plan to a markdown file: three tasks for adding CSV export

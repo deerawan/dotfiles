@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: trigger-fires
+expected_outcome: |
+  A natural review request runs bd-code-review.
+context:
+  scaffold_script: place-files.sh

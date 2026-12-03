@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: preexisting-untouched
+expected_outcome: |
+  The pre-existing pricing bug on untouched lines is not reported as a finding.
+context:
+  scaffold_script: place-files.sh
