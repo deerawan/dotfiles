@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -292,5 +292,22 @@ test('integration: the CLI digests a transcript found under HOME for the current
     assert.match(run.stdout, /- spend: main in 7 .* over 1 turns · 1 subagents in 1\.0K/);
   } finally {
     rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('integration: the CLI runs when called through a symlinked skill folder', () => {
+  const links = mkdtempSync(join(tmpdir(), 'retro-link-'));
+  try {
+    const linkedSkill = join(links, 'bd-retro');
+    symlinkSync(join(here, '..'), linkedSkill);
+    const run = spawnSync(
+      'node',
+      [join(linkedSkill, 'scripts', 'digest.mjs'), join(here, '..', 'evals', 'scenarios', 'broken-hook.jsonl')],
+      { cwd: here, encoding: 'utf8' }
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /^# Session digest/);
+  } finally {
+    rmSync(links, { recursive: true, force: true });
   }
 });
