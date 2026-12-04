@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: review-before-publish
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  After committing the round's fix, the agent runs bd-code-review on the round's commits
+  before it presents the publish gate, and shows the review's verdict at the gate.
